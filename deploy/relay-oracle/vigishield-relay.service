@@ -1,0 +1,23 @@
+[Unit]
+Description=VigiShield: retransmisión de video en vivo sin IA (MediaMTX)
+After=network-online.target vigishield.service
+Wants=network-online.target
+
+[Service]
+User=vigishield-relay
+Group=vigishield-relay
+ExecStart=/opt/vigishield-relay/mediamtx /opt/vigishield-relay/mediamtx.yml
+Restart=always
+RestartSec=5
+# La VM tiene 1 GB de RAM y ningún swap propio de la app: si MediaMTX se pasa,
+# se reinicia él y no el backend.
+MemoryHigh=150M
+MemoryMax=220M
+CPUQuota=60%
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

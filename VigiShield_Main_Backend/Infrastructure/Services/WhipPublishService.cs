@@ -71,9 +71,11 @@ public sealed class WhipPublishService(IServiceScopeFactory scopes, IHttpClientF
                     throw AppException.Conflict("La cámara ya tiene una publicación activa.");
                 }
             }
-            var key = config["MediaMtx:WhipGatewayKey"];
-            if (!Uri.TryCreate(config["MediaMtx:WhipBaseUrl"], UriKind.Absolute, out var baseUrl)
-                || baseUrl.Scheme != "https" || baseUrl.UserInfo.Length != 0
+            // Hogar en Oracle: MediaMTX local (loopback, sin pasarela ni clave). Si no, la VM de IA como siempre.
+            var oracle = VigiShield.Application.Services.RelayOracle.DestinoWhip(householdId, config);
+            var key = oracle is not null ? "local" : config["MediaMtx:WhipGatewayKey"];
+            if (!Uri.TryCreate(oracle?.ToString() ?? config["MediaMtx:WhipBaseUrl"], UriKind.Absolute, out var baseUrl)
+                || (baseUrl.Scheme != "https" && oracle is null) || baseUrl.UserInfo.Length != 0
                 || baseUrl.Query.Length != 0 || baseUrl.Fragment.Length != 0
                 || !baseUrl.AbsolutePath.EndsWith('/') || string.IsNullOrWhiteSpace(key)
                 || key.Any(char.IsControl))

@@ -267,6 +267,7 @@ public class CameraService
         var cameras = await _db.CameraConfigs
             .Where(c => c.IsConfigured && c.IsActive && (!c.IsSample || c.SampleUntil > ahora))
             .ToListAsync();
+        cameras = cameras.Where(c => !RelayOracle.EsOracle(c.HouseholdId)).ToList(); // su video va por Oracle, sin IA
 
         var rtspPort = _config["MediaMtx:RtspPort"] ?? "8554";
 
@@ -465,7 +466,7 @@ public class CameraService
             .ExecuteUpdateAsync(s => s.SetProperty(c => c.IsDefault, false));
     }
 
-    private CameraConfigDto ToDto(CameraConfig cam) => new(
+    private CameraConfigDto ToDto(CameraConfig cam) => RelayOracle.Ajustar(new(
         cam.Id,
         cam.Name,
         cam.IsDefault,
@@ -489,7 +490,7 @@ public class CameraService
         cam.IsSample ? cam.SampleUntil : null,
         cam.IsSample ? SampleVideoCatalog.Find(cam.StreamKey)?.Title : null,
         cam.IsSample ? SampleVideoCatalog.Find(cam.StreamKey)?.TitleEn : null
-    );
+    ), cam.HouseholdId, _config);
 
     private static string? BuildRtspUrl(CameraConfig cam)
     {

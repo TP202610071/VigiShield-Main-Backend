@@ -133,5 +133,6 @@ public class AppDbContext : DbContext
         modelBuilder.ApplyConfiguration(new DispositivoPushConfiguracion());
         modelBuilder.ApplyConfiguration(new BloqueoAdminConfiguracion());
         modelBuilder.ApplyConfiguration(new DispositivoVistoConfiguracion());
+        modelBuilder.ApplyConfiguration(new RetransmisionOracleConfiguracion());
     }
 }

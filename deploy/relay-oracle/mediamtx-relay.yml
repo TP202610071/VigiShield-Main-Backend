@@ -1,0 +1,74 @@
+# VigiShield — MediaMTX de la VM del backend (Oracle): solo retransmisión en vivo, sin IA.
+# Se instala en /opt/vigishield-relay/mediamtx.yml (ver README.md de esta carpeta).
+#
+# OJO: NO es /opt/vigishield/mediamtx.yml. Ese lo regenera el backend (MediaMtxService)
+# para el MediaMTX de la VM de IA y no tiene autenticación. Este usa otra API (9998)
+# para que el backend nunca lo reconfigure.
+
+logLevel: info
+logDestinations: [stdout]
+
+readTimeout: 10s
+# Un teléfono con wifi lento tarda en vaciar el socket: cola grande y más paciencia
+# (igual que en la VM de IA; evita los cortes «reader is too slow»).
+writeTimeout: 20s
+writeQueueSize: 4096
+
+# Cada publicación o lectura se consulta al backend (RelayController.MediaMtxAuth):
+# desde la propia VM todo vale; desde fuera solo las claves de cámaras de hogares
+# en Oracle, y leer exige el token corto de /ai/stream-token.
+authMethod: http
+authHTTPAddress: http://127.0.0.1:5000/api/relay/mediamtx-auth
+authHTTPExclude:
+  - action: api
+  - action: metrics
+  - action: pprof
+
+# API solo en loopback (el backend la usa para «en vivo» y el panel).
+api: true
+apiAddress: 127.0.0.1:9998
+metrics: false
+pprof: false
+playback: false
+
+# RTSP: el relay de casa empuja aquí y la app lee con el token. Solo TCP: un único
+# puerto en el firewall y funciona detrás de CGNAT.
+rtsp: true
+rtspTransports: [tcp]
+rtspEncryption: "no"
+rtspAddress: :8554
+rtspAuthMethods: [basic]
+
+rtmp: false
+srt: false
+# MoQ (nuevo en v1.23) viene encendido por defecto: no se usa.
+moq: false
+
+# HLS solo en loopback: nginx lo sirve en https://vigishield.app/live/ tras validar el JWT.
+hls: true
+hlsAddress: 127.0.0.1:8888
+hlsAllowOrigins: ["https://vigishield.app"]
+hlsAlwaysRemux: false
+# La cámara IP manda un keyframe cada ~8 s: sin las partes de 200 ms el HLS iría ~20 s atrasado.
+hlsVariant: lowLatency
+hlsSegmentCount: 7
+hlsSegmentDuration: 1s
+hlsPartDuration: 200ms
+hlsMuxerCloseAfter: 60s
+
+# WebRTC (celular como cámara, WHIP): el backend publica por loopback y el
+# video viaja por UDP 8189 (o TCP 8189 si la red bloquea UDP).
+webrtc: true
+webrtcAddress: 127.0.0.1:8889
+webrtcLocalUDPAddress: :8189
+webrtcLocalTCPAddress: :8189
+# La interfaz solo tiene la IP privada de la VCN: se anuncia el nombre público.
+webrtcIPsFromInterfaces: false
+webrtcAdditionalHosts: [vigishield.app]
+
+pathDefaults:
+  # Un segundo publicador no reemplaza al primero (evita que dos relays se peleen la cámara).
+  overridePublisher: false
+
+paths:
+  all_others:

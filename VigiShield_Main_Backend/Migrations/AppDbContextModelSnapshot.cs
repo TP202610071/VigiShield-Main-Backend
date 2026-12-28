@@ -450,6 +450,22 @@ namespace VigiShield.Migrations
                     b.ToTable("NotificationLogs");
                 });
 
+            modelBuilder.Entity("VigiShield.Domain.Entities.RetransmisionOracle", b =>
+                {
+                    b.Property<Guid>("HouseholdId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("HabilitadaEn")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("HabilitadaPor")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("HouseholdId");
+
+                    b.ToTable("RetransmisionOracle", (string)null);
+                });
+
             modelBuilder.Entity("VigiShield.Domain.Entities.SampleVideoSession", b =>
                 {
                     b.Property<Guid>("Id")
@@ -708,6 +724,15 @@ namespace VigiShield.Migrations
                     b.Navigation("Recipient");
 
                     b.Navigation("SecurityEvent");
+                });
+
+            modelBuilder.Entity("VigiShield.Domain.Entities.RetransmisionOracle", b =>
+                {
+                    b.HasOne("VigiShield.Domain.Entities.Household", null)
+                        .WithMany()
+                        .HasForeignKey("HouseholdId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("VigiShield.Domain.Entities.SampleVideoSession", b =>

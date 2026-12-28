@@ -81,6 +81,9 @@ builder.Services.AddScoped<CameraService>();
 // Panel de administración (vigishield.app/admin): servicios nuevos, aparte.
 builder.Services.AddScoped<AdminService>();
 builder.Services.AddSingleton<BloqueosService>();
+// Retransmisión en vivo sin IA por la VM de Oracle (servicio nuevo, aparte).
+builder.Services.AddSingleton<RelayOracleService>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<RelayOracleService>());
 builder.Services.AddHttpClient("twilio", c => c.Timeout = TimeSpan.FromSeconds(15));
 builder.Services.AddSingleton<VigiShield.Infrastructure.Services.TwilioVozService>();
 builder.Services.AddHostedService<LlamadasEmergenciaService>();

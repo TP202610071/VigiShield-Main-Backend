@@ -28,7 +28,9 @@ public record CameraConfigDto(
     bool IsSample = false,
     DateTime? SampleUntil = null,
     string? SampleTitle = null,
-    string? SampleTitleEn = null
+    string? SampleTitleEn = null,
+    // "oracle" = solo video en vivo por la VM de Oracle, sin IA (RelayOracle). null = VM de IA.
+    string? ServidorVideo = null
 );
 
 /// <summary>
