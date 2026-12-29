@@ -29,6 +29,31 @@ con un clic.
   - leer HLS: nginx pide permiso a `/api/relay/acceso-hls` con el JWT de la app
     (solo el dueño del hogar, sus miembros o un admin).
 
+## Grabación 24/7
+
+- Disco de bloque de 106 GB (el resto del cupo gratis de 200 GB) montado en
+  `/srv/grabaciones` (`nofail` en fstab; si no monta, el video en vivo sigue y
+  solo falla la grabación).
+- MediaMTX graba cada transmisión tal cual llega (fMP4 de 1 h, escrito cada 1 s)
+  y borra lo de más de 14 días (`recordDeleteAfter`). Si el disco pasa del 90 %,
+  el temporizador `vigishield-grabaciones-limpieza` (cada 10 min) borra lo más
+  viejo hasta el 85 %. Con la cámara de Diego (1080p, ~0,6 Mbps) son ~6 GB por día.
+- Servidor de reproducción de MediaMTX en 127.0.0.1:9996:
+  - `/grabaciones/video?path=&start=&duration=` → su `/get`, con `auth_request`
+    a `/api/grabaciones/acceso` (JWT y cámara del hogar). No admite `Range`: la
+    app vuelve a pedir el video desde la hora a la que se salta.
+  - `/grabaciones/api/{camara}/lista` → tramos grabados (huecos de ≤ 3 s se unen).
+  - `/grabaciones/api/{camara}/descargar?inicio=&fin=` → MP4 de hasta 2 h, armado
+    con ffmpeg (video copiado, audio G.711→AAC para que la galería lo abra), una
+    descarga a la vez.
+- `GET /api/relay/perfil` → `{servidor, grabaciones, soloVideo}`: la app usa el
+  modo simple (Cámara, Grabaciones, Ajustes) si el hogar va por Oracle y el
+  usuario no es administrador.
+
+Instalar: `grabaciones-limpieza.sh` en `/usr/local/bin/vigishield-grabaciones-limpieza`
+y el `.service` y `.timer` en `/etc/systemd/system/` (`enable --now` el timer).
+Requiere `ffmpeg` (`apt install --no-install-recommends ffmpeg`).
+
 ## Puertos
 
 | Puerto | Qué | Abierto en |
@@ -38,6 +63,7 @@ con un clic.
 | 127.0.0.1:8888 | HLS (detrás de nginx en `/live/`) | solo local |
 | 127.0.0.1:8889 | WebRTC/WHIP (detrás del backend) | solo local |
 | 127.0.0.1:9998 | API de MediaMTX | solo local |
+| 127.0.0.1:9996 | Grabaciones (detrás de nginx en `/grabaciones/`) | solo local |
 
 En la VM no está `netfilter-persistent`: las reglas van directo en
 `/etc/iptables/rules.v4` (antes del `REJECT`).
@@ -75,5 +101,7 @@ Una cámara `DirectRtsp` no sirve por Oracle (nadie la jala).
 - Un hogar: «Volver a Azure» en el panel o la app.
 - Todo, sin desinstalar: `RelayOracle__Habilitado=false` en el env del backend y
   reiniciarlo (las cámaras vuelven a sus URL de Azure).
+- Dejar de grabar: `record: false` en `/opt/vigishield-relay/mediamtx.yml` (MediaMTX
+  lo recarga solo). El disco se suelta desde la consola de OCI tras `umount`.
 - Desinstalar: `systemctl disable --now vigishield-relay`; quitar el `include`
   de nginx y recargar; quitar las 3 líneas de `/etc/iptables/rules.v4`.

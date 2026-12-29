@@ -31,6 +31,25 @@ public class RelayController(RelayOracleService relay, IConfiguration config) : 
         return Ok(new { token, exp });
     }
 
+    /// <summary>
+    /// Cómo debe verse la app para este usuario. Hogar en Oracle → hay grabaciones
+    /// y no hay IA; y si además no es administrador, la app muestra el modo simple
+    /// (Cámara, Grabaciones y Ajustes básicos), pensado para la familia.
+    /// </summary>
+    [HttpGet("perfil")]
+    [Authorize]
+    public IActionResult Perfil()
+    {
+        var oracle = RelayOracle.EsOracle(User.GetHouseholdId());
+        Response.Headers.CacheControl = "no-store";
+        return Ok(new
+        {
+            servidor = oracle ? "oracle" : "azure",
+            grabaciones = oracle,
+            soloVideo = oracle && !User.IsAdmin(),
+        });
+    }
+
     /// <summary>¿Alguien transmite esta cámara? Misma respuesta que /ai/en-vivo de la VM de IA.</summary>
     [HttpGet("en-vivo/{clave}")]
     [Authorize]

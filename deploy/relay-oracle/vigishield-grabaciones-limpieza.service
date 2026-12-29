@@ -1,0 +1,6 @@
+[Unit]
+Description=VigiShield: borra las grabaciones más viejas si el disco pasa del 90 %
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/vigishield-grabaciones-limpieza

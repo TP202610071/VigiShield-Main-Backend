@@ -29,7 +29,10 @@ api: true
 apiAddress: 127.0.0.1:9998
 metrics: false
 pprof: false
-playback: false
+# Servidor de grabaciones solo en loopback: nginx lo sirve en
+# https://vigishield.app/grabaciones/ tras validar el JWT y que la cámara sea del hogar.
+playback: true
+playbackAddress: 127.0.0.1:9996
 
 # RTSP: el relay de casa empuja aquí y la app lee con el token. Solo TCP: un único
 # puerto en el firewall y funciona detrás de CGNAT.
@@ -69,6 +72,18 @@ webrtcAdditionalHosts: [vigishield.app]
 pathDefaults:
   # Un segundo publicador no reemplaza al primero (evita que dos relays se peleen la cámara).
   overridePublisher: false
+
+  # Grabación 24/7 en el disco de bloque montado en /srv/grabaciones (106 GB). Se
+  # guarda tal cual llega (sin recodificar, casi sin CPU), en fMP4 de 1 h que se
+  # escriben cada segundo: un corte de luz pierde como mucho 1 s. Lo de más de 14
+  # días se borra solo; si el disco igual pasa del 90 %, el temporizador
+  # vigishield-grabaciones-limpieza borra lo más viejo.
+  record: true
+  recordPath: /srv/grabaciones/%path/%Y-%m-%d_%H-%M-%S-%f
+  recordFormat: fmp4
+  recordPartDuration: 1s
+  recordSegmentDuration: 1h
+  recordDeleteAfter: 14d
 
 paths:
   all_others:

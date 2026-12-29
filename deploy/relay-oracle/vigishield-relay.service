@@ -18,6 +18,9 @@ NoNewPrivileges=true
 ProtectSystem=strict
 ProtectHome=true
 PrivateTmp=true
+# Grabaciones: disco de bloque aparte. Si no está montado, la carpeta de debajo es de
+# root y MediaMTX solo falla al grabar; el video en vivo sigue.
+ReadWritePaths=-/srv/grabaciones
 
 [Install]
 WantedBy=multi-user.target
